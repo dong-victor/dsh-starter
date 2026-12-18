@@ -6,8 +6,9 @@
  */
 
 import { createElement, useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
-import type { TabComponentProps } from 'dsh-better-sidebar/client/service'
-import type { RunConfig, RunInstance } from './types.ts'
+import type { Context } from '@deepseek-ai/cordis'
+import type { OpenFileFn, RunConfig, RunInstance, SessionScope } from './types.ts'
+import { readStarterSettings, updateStarterSetting } from './settingsStore.ts'
 import { ConfigTree } from './ConfigTree.tsx'
 import { LogView } from './LogView.tsx'
 import { LogHistoryView } from './LogHistoryView.tsx'
@@ -16,19 +17,26 @@ import { RocketIcon, PlusIcon } from './icons.tsx'
 import { injectStyles } from './injectStyles.ts'
 
 /** API base. */
-const API_BASE = '/api/dsh-better-sidebar-starter'
+const API_BASE = '/api/dsh-starter'
 
 /** Instance poll interval (ms). */
 const POLL_INTERVAL = 3000
 
+/** Props for the standalone Services tab. */
+export interface ServicesTabProps {
+  ctx: Context
+  scope: SessionScope
+  openFile?: OpenFileFn
+}
+
 /** The main services tab component. */
-export function ServicesTab(props: TabComponentProps): ReactNode {
+export function ServicesTab(props: ServicesTabProps): ReactNode {
   // Defensive re-injection: the plugin's apply() already installs the
   // stylesheet, but the tab must stay styled even if it is mounted through a
   // path that skipped apply().
   injectStyles()
 
-  const { scope, store } = props
+  const { scope, openFile } = props
   const [configs, setConfigs] = useState<RunConfig[]>([])
   const [instances, setInstances] = useState<RunInstance[]>([])
   const [selectedConfigId, setSelectedConfigId] = useState<string | null>(null)
@@ -56,21 +64,18 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
     return () => ro.disconnect()
   }, [])
 
-  // Read split ratio from plugin settings on mount.
+  // Read split ratio from standalone settings on mount.
   useEffect(() => {
-    const blob = store.getPrefs()?.pluginSettings?.['dsh-better-sidebar-starter:services'] ?? {}
+    const blob = readStarterSettings()
     if (typeof blob.splitRatio === 'number') {
       setSplitRatio(Math.max(0.2, Math.min(0.5, blob.splitRatio)))
     }
-  }, [store])
+  }, [])
 
-  /** Persist split ratio to plugin settings. */
+  /** Persist split ratio to standalone settings. */
   const persistSplitRatio = useCallback((ratio: number): void => {
-    const service = (store as any).service
-    if (service !== undefined && typeof service.updateTab === 'function') {
-      // Use pluginSettings persistence if available.
-    }
-  }, [store])
+    updateStarterSetting('splitRatio', ratio)
+  }, [])
 
   /** Build a query string for the session scope. */
   const sessionQuery = useCallback((): string => {
@@ -116,8 +121,8 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
   /** Start a config. */
   const handleStart = useCallback(async (configId: string): Promise<void> => {
     try {
-      // Read global env paths from plugin settings.
-      const blob = store.getPrefs()?.pluginSettings?.['dsh-better-sidebar-starter:services'] ?? {}
+      // Read global env paths from standalone settings.
+      const blob = readStarterSettings()
       const globalEnv: Record<string, string> = {}
       if (typeof blob.javaHome === 'string' && blob.javaHome.trim() !== '') globalEnv.JAVA_HOME = blob.javaHome.trim()
       if (typeof blob.nodePath === 'string' && blob.nodePath.trim() !== '') globalEnv.NODE_PATH = blob.nodePath.trim()
@@ -137,7 +142,7 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
         void fetchConfigs() // lastRunAt update
       }
     } catch { /* ignore */ }
-  }, [sessionQuery, fetchInstances, fetchConfigs, store])
+  }, [sessionQuery, fetchInstances, fetchConfigs])
 
   /** Stop an instance. */
   const handleStop = useCallback(async (instanceId: string): Promise<void> => {
@@ -354,8 +359,9 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
           ? createElement(LogView, {
               instance: selectedInstance,
               ctx: props.ctx,
-              sessionId: scope.sessionId ?? store.getSnapshot().sessionId ?? '',
+              sessionId: scope.sessionId,
               cwd: scope.cwd,
+              openFile,
               onStop: () => { void handleStop(selectedInstance.id) },
               onRestart: () => { void handleRestart(selectedInstance.id) },
             })
@@ -364,8 +370,9 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
               // (no config-detail pane).
               ? createElement(LogHistoryView, {
                   ctx: props.ctx,
-                  sessionId: scope.sessionId ?? store.getSnapshot().sessionId ?? '',
+                  sessionId: scope.sessionId,
                   cwd: scope.cwd,
+                  openFile,
                   filter: selectedConfig.name,
                   onClose: () => { setSelectedConfigId(null) },
                 })
@@ -376,7 +383,7 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
     showModal
       ? createElement(ConfigEditorModal, {
           config: editingConfig,
-          scope: { sessionId: scope.sessionId ?? store.getSnapshot().sessionId ?? '', cwd: scope.cwd },
+          scope: { sessionId: scope.sessionId, cwd: scope.cwd },
           onSave: (c) => { void handleSaveConfig(c) },
           onCancel: () => { setShowModal(false); setEditingConfig(null) },
         })

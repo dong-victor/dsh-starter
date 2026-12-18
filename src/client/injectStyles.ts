@@ -9,7 +9,7 @@
 import { STYLES_CSS } from './styles.ts'
 
 /** The `<style>` element id — also the "already installed" sentinel. */
-const STYLE_TAG_ID = 'dsh-better-sidebar-starter-styles'
+const STYLE_TAG_ID = 'dsh-starter-styles'
 
 /**
  * Append the plugin stylesheet to `document.head` once.
@@ -24,7 +24,7 @@ export function injectStyles(): void {
   if (document.getElementById(STYLE_TAG_ID) !== null) return
   const tag = document.createElement('style')
   tag.id = STYLE_TAG_ID
-  tag.setAttribute('data-plugin', '@dong-victor/dsh-better-sidebar-starter')
+  tag.setAttribute('data-plugin', '@dong-victor/dsh-starter')
   tag.textContent = STYLES_CSS
   ;(document.head ?? document.documentElement).appendChild(tag)
 }

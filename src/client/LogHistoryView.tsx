@@ -9,13 +9,13 @@
 
 import { createElement, useState, useRef, useCallback, type ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import type { LogEntry } from './types.ts'
+import type { LogEntry, OpenFileFn } from './types.ts'
 import { renderAnsiLine, handleLogCodeClick, type LogLine } from './LogView.tsx'
 import { BackIcon, CloseIcon, FileIcon, TrashIcon, RefreshIcon } from './icons.tsx'
 import { showToast } from './utils.ts'
 
 /** API base. */
-const API_BASE = '/api/dsh-better-sidebar-starter'
+const API_BASE = '/api/dsh-starter'
 
 /** One persisted log file (from the host list). */
 interface LogFileInfo {
@@ -47,6 +47,8 @@ export interface LogHistoryViewProps {
   sessionId: string
   /** Session working directory (for host cwd resolution + openFile scope). */
   cwd?: string
+  /** Open a located source file in DSH's native right sidebar. */
+  openFile?: OpenFileFn
   /** Close the whole history browser (back to the services view). */
   onClose: () => void
   /** Optional run config name: when set, only that config's log files are
@@ -72,7 +74,7 @@ function splitEntry(entry: LogEntry, keyBase: number, out: LogLine[]): void {
 }
 
 /** The log history viewer. */
-export function LogHistoryView({ ctx, sessionId, cwd, onClose, filter }: LogHistoryViewProps): ReactNode {
+export function LogHistoryView({ ctx, sessionId, cwd, openFile: openSourceFile, onClose, filter }: LogHistoryViewProps): ReactNode {
   const [files, setFiles] = useState<LogFileInfo[] | null>(null)
   const [loading, setLoading] = useState(false)
   const [activeFile, setActiveFile] = useState<LogFileInfo | null>(null)
@@ -223,7 +225,7 @@ export function LogHistoryView({ ctx, sessionId, cwd, onClose, filter }: LogHist
         ? createElement('div', { className: 'sts-empty' }, '读取中…')
         : lines.length === 0
           ? createElement('div', { className: 'sts-empty' }, '日志文件为空。')
-          : lines.map((line) => renderLine(line, (link) => { void handleLogCodeClick(ctx, sessionId, cwd, cwd, link) })),
+          : lines.map((line) => renderLine(line, (link) => { void handleLogCodeClick(ctx, sessionId, cwd, cwd, link, openSourceFile) })),
       lines.length === 0
         ? null
         : createElement('div', { key: 'history-end', style: { opacity: 0.5, marginTop: '6px' } },

@@ -1,7 +1,7 @@
 {
-  "name": "@dong-victor/dsh-better-sidebar-starter",
-  "version": "0.2.0",
-  "description": "dsh-better-sidebar 的运行配置插件：模仿 IntelliJ IDEA 运行/调试配置，支持 npm/springboot/python/custom 命令执行、历史保存、快捷启动、实时日志查看，单 Tab 内分栏布局（左配置树 + 右日志流）",
+  "name": "@dong-victor/dsh-starter",
+  "version": "0.1.1",
+  "description": "DSH 独立运行配置插件：模仿 IntelliJ IDEA 运行/调试配置，支持 npm/springboot/python/custom 命令执行、历史保存、快捷启动、实时日志查看，单 Tab 内分栏布局（左配置树 + 右日志流）",
   "type": "module",
   "engines": {
     "node": "^22.19.0 || >=24.0.0",
@@ -29,14 +29,9 @@
     "@deepseek-ai/dsh-host-webserver": "^0.3.0-rc.1",
     "@deepseek-ai/dsh-session": "^0.3.0-rc.1",
     "@deepseek-ai/dsh-tools": "^0.3.0-rc.1",
-    "dsh-better-sidebar": "^0.35.0",
-    "react": "^18.2.0",
-    "react-dom": "^18.2.0"
-  },
-  "peerDependenciesMeta": {
-    "dsh-better-sidebar": {
-      "optional": true
-    }
+    "@deepseek-ai/dsh-client-ui-sidebar-right": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-slots": "^0.3.0-rc.1",
+    "@deepseek-ai/dsh-client-ui-plugin-manager": "^0.3.0-rc.1"
   },
   "dependencies": {
     "ws": "^8.18.0"
@@ -50,7 +45,6 @@
     "@types/react": "~18.3.1",
     "@types/react-dom": "~18.3.1",
     "@types/ws": "^8.5.10",
-    "dsh-better-sidebar": "^0.35.1",
     "react": "^18.2.0",
     "react-dom": "^18.2.0",
     "tsdown": "^0.22.2",
@@ -71,11 +65,18 @@
     "dsh",
     "deepseek-harness",
     "plugin",
-    "dsh-better-sidebar",
     "run-config",
     "starter",
     "intellij"
   ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/dong-victor/dsh-starter.git"
+  },
+  "homepage": "https://github.com/dong-victor/dsh-starter#readme",
+  "bugs": {
+    "url": "https://github.com/dong-victor/dsh-starter/issues"
+  },
   "publishConfig": {
     "access": "public"
   },

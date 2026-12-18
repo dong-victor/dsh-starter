@@ -10,7 +10,7 @@
  */
 
 import { createElement, useState, useEffect, useRef, type ReactNode } from 'react'
-import type { SessionScope } from 'dsh-better-sidebar/client/service'
+import type { SessionScope } from './types.ts'
 import { FolderIcon, ChevronRightIcon, ChevronDownIcon, CloseIcon, CheckIcon, EyeIcon, EyeOffIcon } from './icons.tsx'
 import { useBackdropDismiss } from './useBackdropDismiss.ts'
 
@@ -34,7 +34,7 @@ export async function fsTree(scope: SessionScope, path: string): Promise<FsEntry
   if (!isAbsolutePath(path)) {
     throw new Error(`fs-dirs: 需要绝对路径，收到 "${path}"（可先点刷新回到主目录）`)
   }
-  const resp = await fetch('/api/dsh-better-sidebar-starter/fs-dirs', {
+  const resp = await fetch('/api/dsh-starter/fs-dirs', {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ sessionId: scope.sessionId, path }),
@@ -74,7 +74,7 @@ export function isAbsolutePath(p: string): boolean {
  *  surface as a bare `fs-dirs .: 404`. */
 async function fetchHomeDefault(scope: SessionScope): Promise<string> {
   try {
-    const r = await fetch('/api/dsh-better-sidebar-starter/detect-env', { method: 'GET' })
+    const r = await fetch('/api/dsh-starter/detect-env', { method: 'GET' })
     if (r.ok) {
       const data = await r.json() as { home?: string }
       if (data.home && isAbsolutePath(data.home)) return data.home

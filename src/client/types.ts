@@ -58,6 +58,57 @@ export interface LogEntry {
   ts: number
 }
 
+/** Session scope passed to host REST endpoints. */
+export interface SessionScope {
+  sessionId: string
+  cwd?: string
+}
+
+/** Open a file in DSH's native right sidebar (optional 1-based line). */
+export type OpenFileFn = (path: string, line?: number) => void
+
+/** Minimal structural shape of DSH's right-sidebar tab info hook. */
+export interface SidebarRightTabInfo {
+  readonly tab: {
+    readonly id: string
+    readonly actions: {
+      openResource(address: string, options?: { readonly params?: Record<string, unknown> }): void
+    }
+  }
+}
+
+/** Minimal structural shape of `plugins.detail.section` owner subject prop. */
+export interface PluginDetailSubject {
+  readonly kind?: string
+  readonly pkg?: { readonly name?: string }
+}
+
+/** Structural client context for @dong-victor/dsh-starter. */
+export interface StarterClientContext {
+  effect(fn: () => void | (() => void), label?: string): void
+  get?(name: string): unknown
+  slots: {
+    inject(slotName: string, factory: () => () => void): () => void
+    register(descriptor: Record<string, unknown>, component: unknown): () => void
+  }
+  sidebarRightTabs: {
+    register(definition: {
+      readonly id: string
+      readonly kind: string
+      readonly multiple?: boolean
+      readonly keepMounted?: boolean
+      readonly priority?: 'extension' | 'builtin' | 'fallback'
+      readonly title: (address: string) => string
+      readonly guide?: readonly {
+        readonly id: string
+        readonly order: number
+        readonly title: () => string
+        readonly description?: () => string
+      }[]
+    }): () => void
+  }
+}
+
 /** WebSocket message types from the server. */
 export type WsMessage =
   | { type: 'history'; entries: LogEntry[] }

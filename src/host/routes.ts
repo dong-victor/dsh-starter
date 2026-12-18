@@ -21,15 +21,15 @@ import { locateSource } from './sourceLocator.ts'
 
 /** Route family base. */
 export const STARTER_API = {
-  configs: '/api/dsh-better-sidebar-starter/configs',
-  instances: '/api/dsh-better-sidebar-starter/instances',
-  run: '/api/dsh-better-sidebar-starter/run',
-  stop: '/api/dsh-better-sidebar-starter/stop',
-  logsWs: '/api/dsh-better-sidebar-starter/logs',
-  detectEnv: '/api/dsh-better-sidebar-starter/detect-env',
-  locateSource: '/api/dsh-better-sidebar-starter/locate-source',
-  logsHistory: '/api/dsh-better-sidebar-starter/logs-history',
-  fsDirs: '/api/dsh-better-sidebar-starter/fs-dirs',
+  configs: '/api/dsh-starter/configs',
+  instances: '/api/dsh-starter/instances',
+  run: '/api/dsh-starter/run',
+  stop: '/api/dsh-starter/stop',
+  logsWs: '/api/dsh-starter/logs',
+  detectEnv: '/api/dsh-starter/detect-env',
+  locateSource: '/api/dsh-starter/locate-source',
+  logsHistory: '/api/dsh-starter/logs-history',
+  fsDirs: '/api/dsh-starter/fs-dirs',
 }
 /** Cap on JSON request bodies. */
 const MAX_JSON_BODY_BYTES = 1 * 1024 * 1024

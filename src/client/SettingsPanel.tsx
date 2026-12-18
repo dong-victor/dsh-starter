@@ -5,68 +5,74 @@
  */
 
 import { createElement, useState, useEffect, type ReactNode } from 'react'
-import type { SidebarSettingsRenderProps, SessionScope } from 'dsh-better-sidebar/client/service'
+import type { SessionScope } from './types.ts'
+import { readStarterSettings, updateStarterSetting, subscribeStarterSettings } from './settingsStore.ts'
 import { PathPicker } from './PathPicker.tsx'
 import { injectStyles } from './injectStyles.ts'
 
-/** The custom settings panel rendered in the gear popup. */
-export function SettingsPanel(props: SidebarSettingsRenderProps): ReactNode {
-  // The gear popup can open before the "服务" tab ever mounts, so the panel
-  // installs the stylesheet itself instead of relying on the tab's render.
+/** The standalone settings panel rendered on the plugin detail page (`plugins.detail.section`). */
+export function SettingsPanel(): ReactNode {
   injectStyles()
 
-  const { store, pluginSettings, updatePluginSetting } = props
-  const scope: SessionScope = { sessionId: store.getSnapshot().sessionId ?? '' }
+  const scope: SessionScope = { sessionId: '' }
+  const initial = readStarterSettings()
 
-  const get = (key: string): string =>
-    typeof pluginSettings[key] === 'string' ? pluginSettings[key] as string : ''
-  const getBool = (key: string): boolean =>
-    pluginSettings[key] === true
+  const [autoSelect, setAutoSelect] = useState(initial.autoSelectOnStart === true)
+  const [autoScroll, setAutoScroll] = useState(initial.autoScroll !== false)
+  const [javaHome, setJavaHome] = useState(initial.javaHome ?? '')
+  const [nodePath, setNodePath] = useState(initial.nodePath ?? '')
+  const [pythonPath, setPythonPath] = useState(initial.pythonPath ?? '')
+  const [mvnPath, setMvnPath] = useState(initial.mvnPath ?? '')
 
-  const [autoSelect, setAutoSelect] = useState(getBool('autoSelectOnStart'))
-  const [autoScroll, setAutoScroll] = useState(getBool('autoScroll'))
-  const [javaHome, setJavaHome] = useState(get('javaHome'))
-  const [nodePath, setNodePath] = useState(get('nodePath'))
-  const [pythonPath, setPythonPath] = useState(get('pythonPath'))
-  const [mvnPath, setMvnPath] = useState(get('mvnPath'))
+  // Keep in sync if changed elsewhere.
+  useEffect(() => subscribeStarterSettings(() => {
+    const s = readStarterSettings()
+    setAutoSelect(s.autoSelectOnStart === true)
+    setAutoScroll(s.autoScroll !== false)
+    setJavaHome(s.javaHome ?? '')
+    setNodePath(s.nodePath ?? '')
+    setPythonPath(s.pythonPath ?? '')
+    setMvnPath(s.mvnPath ?? '')
+  }), [])
 
   // Auto-detect environment paths on first open if not yet configured.
   useEffect(() => {
-    const needDetect = get('javaHome') === '' && get('nodePath') === '' && get('pythonPath') === '' && get('mvnPath') === ''
+    const s = readStarterSettings()
+    const needDetect = (s.javaHome ?? '') === '' && (s.nodePath ?? '') === '' && (s.pythonPath ?? '') === '' && (s.mvnPath ?? '') === ''
     if (!needDetect) return
     let cancelled = false
-    fetch('/api/dsh-better-sidebar-starter/detect-env')
+    fetch('/api/dsh-starter/detect-env')
       .then((r) => r.ok ? r.json() as Promise<{ javaHome?: string; nodePath?: string; pythonPath?: string; mvnPath?: string }> : null)
       .then((detected) => {
         if (cancelled || detected === null) return
         if (detected.javaHome !== undefined && detected.javaHome !== '') {
           setJavaHome(detected.javaHome)
-          updatePluginSetting('javaHome', detected.javaHome)
+          updateStarterSetting('javaHome', detected.javaHome)
         }
         if (detected.nodePath !== undefined && detected.nodePath !== '') {
           setNodePath(detected.nodePath)
-          updatePluginSetting('nodePath', detected.nodePath)
+          updateStarterSetting('nodePath', detected.nodePath)
         }
         if (detected.pythonPath !== undefined && detected.pythonPath !== '') {
           setPythonPath(detected.pythonPath)
-          updatePluginSetting('pythonPath', detected.pythonPath)
+          updateStarterSetting('pythonPath', detected.pythonPath)
         }
         if (detected.mvnPath !== undefined && detected.mvnPath !== '') {
           setMvnPath(detected.mvnPath)
-          updatePluginSetting('mvnPath', detected.mvnPath)
+          updateStarterSetting('mvnPath', detected.mvnPath)
         }
       })
       .catch(() => { /* ignore */ })
     return () => { cancelled = true }
   }, [])
 
-  const handleSwitch = (key: string, setter: (v: boolean) => void) => (v: boolean): void => {
+  const handleSwitch = (key: 'autoSelectOnStart' | 'autoScroll', setter: (v: boolean) => void) => (v: boolean): void => {
     setter(v)
-    updatePluginSetting(key, v)
+    updateStarterSetting(key, v)
   }
-  const handlePath = (key: string, setter: (v: string) => void) => (v: string): void => {
+  const handlePath = (key: 'javaHome' | 'nodePath' | 'pythonPath' | 'mvnPath', setter: (v: string) => void) => (v: string): void => {
     setter(v)
-    updatePluginSetting(key, v)
+    updateStarterSetting(key, v)
   }
 
   return createElement('div', { className: 'sts-settings-panel' },

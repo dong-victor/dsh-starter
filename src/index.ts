@@ -15,7 +15,7 @@ import { makeRoutes } from './host/routes.ts'
 import { registerAgentTools } from './host/agentTools.ts'
 
 /** Plugin identity for cordis.yml rows / the bundle patch. */
-export const name = 'dsh-better-sidebar-starter'
+export const name = 'dsh-starter'
 
 /** Services required before mounting: the webserver routes, the session
  *  store (authoritative cwd for the path gate), and — for the chat-side

@@ -48,7 +48,7 @@ export default defineConfig([
     noExternal: (id: string) => (CLIENT_EXTERNALS.includes(id) ? undefined : true),
     outputOptions: {
       entryFileNames: 'client.js',
-      banner: `window.__ModuleLoader__.load({\n\tid: "@dong-victor/dsh-better-sidebar-starter",\n\tfactory: (require) => {\n\t\tvar module = { exports: {} };\n\t\tvar exports = module.exports;`,
+      banner: `window.__ModuleLoader__.load({\n\tid: "@dong-victor/dsh-starter",\n\tfactory: (require) => {\n\t\tvar module = { exports: {} };\n\t\tvar exports = module.exports;`,
       footer: 'return module.exports;\n\t}\n});',
       codeSplitting: false,
     },

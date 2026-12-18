@@ -6,7 +6,7 @@
  */
 
 import { createElement, useState, useEffect, type ReactNode } from 'react'
-import type { SessionScope } from 'dsh-better-sidebar/client/service'
+import type { SessionScope } from './types.ts'
 import { CloseIcon, PlusIcon, TrashIcon, ChevronRightIcon, FolderIcon, ClipboardIcon } from './icons.tsx'
 import { PathPicker } from './PathPicker.tsx'
 // Shared directory listing (starter fs-dirs host route), entry type, and the

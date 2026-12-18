@@ -5,7 +5,7 @@
  */
 
 import { createElement, type ReactNode } from 'react'
-import type { SessionScope } from 'dsh-better-sidebar/client/service'
+import type { SessionScope } from './types.ts'
 import { DirChooser } from './DirChooser.tsx'
 
 export type PathKind = 'java' | 'node' | 'python' | 'mvn'

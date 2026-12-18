@@ -7,7 +7,7 @@
 
 import { createElement, useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
 import type { Context } from '@deepseek-ai/cordis'
-import type { LogEntry, RunInstance } from './types.ts'
+import type { LogEntry, OpenFileFn, RunInstance } from './types.ts'
 import type { WsMessage } from './types.ts'
 import { parseAnsi, segmentFgColor, segmentBgColor, type AnsiSegment } from './ansi.ts'
 import { highlightLogText, type LogCodeLink } from './logHighlight.ts'
@@ -16,12 +16,7 @@ import { appendToDraft } from './conversationDraft.ts'
 import { showToast, hostWebSocketUrl } from './utils.ts'
 
 /** API base. */
-const API_BASE = '/api/dsh-better-sidebar-starter'
-
-/** Structural face of ctx.betterSidebar (openFile only). */
-interface BetterSidebarLike {
-  openFile(scope: { sessionId: string; cwd?: string }, path: string, title?: string): void
-}
+const API_BASE = '/api/dsh-starter'
 
 /** Props for the log view. */
 export interface LogViewProps {
@@ -32,6 +27,8 @@ export interface LogViewProps {
   sessionId: string
   /** Session working directory (for locating source files / openFile scope). */
   cwd?: string
+  /** Open a located source file in DSH's native right sidebar. */
+  openFile?: OpenFileFn
   onStop: () => void
   onRestart: () => void
 }
@@ -42,20 +39,16 @@ export interface LogLine {
   key: number
 }
 
-/** Structural face of ctx.betterSidebar (openFile only). */
-interface BetterSidebarLike {
-  openFile(scope: { sessionId: string; cwd?: string }, path: string, title?: string): void
-}
-
 /** Open the source behind a log token via the locate-source API. Shared by the
  *  live LogView and the persisted LogHistoryView. `root` is the locating root
  *  (live instance cwd, or the session workspace for history logs). */
 export async function handleLogCodeClick(
-  ctx: Context,
+  _ctx: Context,
   sessionId: string,
   cwd: string | undefined,
   root: string | undefined,
   link: LogCodeLink,
+  openFile?: OpenFileFn,
 ): Promise<void> {
   const payload: Record<string, unknown> = {}
   if (root !== undefined && root !== '') payload.root = root
@@ -92,11 +85,9 @@ export async function handleLogCodeClick(
     const line = typeof data.line === 'number' ? data.line : undefined
     const decompiled = data.decompiled === true
     const badge = decompiled ? ' [反编译]' : ''
-    const title = line !== undefined ? `${base} : ${line}${badge}` : `${base}${badge}`
-    const betterSidebar = (ctx as { betterSidebar?: BetterSidebarLike }).betterSidebar
-    // Open in the session's sidebar editor.
-    if (betterSidebar !== undefined) {
-      betterSidebar.openFile({ sessionId, cwd }, data.path, title)
+    // Open in DSH's native right sidebar (with line navigation).
+    if (openFile !== undefined) {
+      openFile(data.path, line)
     }
     // Copy "File.java:line" so the user can jump in an unsupported editor.
     try {
@@ -223,7 +214,7 @@ export function renderAnsiLine(text: string, keyBase: string, onLinkClick: (link
 }
 
 /** The log view component. */
-export function LogView({ instance, ctx, sessionId, cwd, onStop, onRestart }: LogViewProps): ReactNode {
+export function LogView({ instance, ctx, sessionId, cwd, openFile, onStop, onRestart }: LogViewProps): ReactNode {
   const [logLines, setLogLines] = useState<LogLine[]>([])
   const [autoScroll, setAutoScroll] = useState(true)
   const [exitInfo, setExitInfo] = useState<{ status: string; exitCode: number | null } | null>(null)
@@ -390,7 +381,7 @@ export function LogView({ instance, ctx, sessionId, cwd, onStop, onRestart }: Lo
             return createElement('span', {
               key: segKey,
               className: entry.stream === 'stderr' ? 'sts-log-stderr' : '',
-            }, renderAnsiLine(entry.text, segKey, (link) => { void handleLogCodeClick(ctx, sessionId, cwd, instance.cwd, link) }))
+            }, renderAnsiLine(entry.text, segKey, (link) => { void handleLogCodeClick(ctx, sessionId, cwd, instance.cwd, link, openFile) }))
           }),
         )
       }),
