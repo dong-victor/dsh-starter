@@ -113,6 +113,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.configs,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!fence(req)) {
           writeJson(res, 403, { error: 'forbidden' })
@@ -158,6 +159,8 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
             runtime: typeof input.runtime === 'object' && input.runtime !== null
               ? input.runtime as RunConfig['runtime']
               : undefined,
+            // undefined keeps the config's current scope (partial update).
+            global: typeof input.global === 'boolean' ? input.global : undefined,
           })
           writeJson(res, 200, { config })
           return
@@ -192,6 +195,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.locateSource,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!guard(req, res, 'POST')) return
         const url = new URL(req.url ?? '/', 'http://localhost')
@@ -219,6 +223,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.instances,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!guard(req, res, 'GET')) return
         const url = new URL(req.url ?? '/', 'http://localhost')
@@ -239,6 +244,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.logsHistory,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!guard(req, res, 'GET')) return
         const url = new URL(req.url ?? '/', 'http://localhost')
@@ -267,6 +273,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.run,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!guard(req, res, 'POST')) return
         const url = new URL(req.url ?? '/', 'http://localhost')
@@ -292,17 +299,34 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
           : isAbsolute(config.cwd)
             ? config.cwd
             : resolve(cwd, config.cwd)
-        const gate = createSessionGate(ctx, queryParam(url, 'sessionId') ?? '', queryParam(url, 'cwd'))
-        const verdict = await gate(configCwd)
-        if (!verdict.ok) {
-          writeJson(res, 400, { error: `config cwd gate: ${verdict.error}` })
-          return
+        let runCwd: string
+        if (config.global === true) {
+          // A global config is user-level and pinned to an absolute directory,
+          // so it legitimately points outside the current workspace (that is
+          // what makes it usable after a workspace switch). Still require a
+          // real directory — the workspace gate is the wrong check here.
+          const { realpath, stat } = await import('node:fs/promises')
+          try {
+            runCwd = await realpath(configCwd)
+            if (!(await stat(runCwd)).isDirectory()) throw new Error('not a directory')
+          } catch {
+            writeJson(res, 400, { error: `config cwd 不存在或不是目录: ${configCwd}` })
+            return
+          }
+        } else {
+          const gate = createSessionGate(ctx, queryParam(url, 'sessionId') ?? '', queryParam(url, 'cwd'))
+          const verdict = await gate(configCwd)
+          if (!verdict.ok) {
+            writeJson(res, 400, { error: `config cwd gate: ${verdict.error}` })
+            return
+          }
+          runCwd = verdict.canonical
         }
         await stampLastRun(cwd, config.id)
         const globalEnv = typeof body.globalEnv === 'object' && body.globalEnv !== null
           ? body.globalEnv as Record<string, string>
           : {}
-        const instance = kernels.spawnConfig(config, verdict.canonical, globalEnv, cwd)
+        const instance = kernels.spawnConfig(config, runCwd, globalEnv, cwd)
         writeJson(res, 200, { instance })
       },
     },
@@ -310,6 +334,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.stop,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!guard(req, res, 'POST')) return
         const body = await readJsonBody(req)
@@ -332,6 +357,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.fsDirs,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!guard(req, res, 'POST')) return
         const body = await readJsonBody(req)
@@ -382,6 +408,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
     {
       kind: 'exact',
       path: STARTER_API.detectEnv,
+      auth: 'anonymous',
       handler: async (req, res) => {
         if (!fence(req)) { writeJson(res, 403, { error: 'forbidden' }); return }
         // Detect Java/Node/Python from system env and common paths.
@@ -512,6 +539,7 @@ export function makeRoutes(deps: StarterRoutesDeps): { routes: WebRoute[]; upgra
   // ---------------------------------------------- logs stream (upgrade)
   const upgrade: WebUpgradeRoute = {
     path: STARTER_API.logsWs,
+    auth: 'anonymous',
     handler: (req, socket, head) => {
       if (!fence(req)) {
         socket.write('HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n')

@@ -213,6 +213,17 @@ export const STYLES_CSS = `
   white-space: nowrap;
   font-weight: 400;
 }
+/* Marks a user-level config: visible from every workspace. */
+.sts-global-badge {
+  flex-shrink: 0;
+  padding: 0 4px;
+  border-radius: 3px;
+  font-size: 9px;
+  line-height: 14px;
+  color: var(--dsw-alias-brand-primary, #4da3ff);
+  background: rgba(77, 163, 255, 0.12);
+  border: 1px solid rgba(77, 163, 255, 0.3);
+}
 .sts-config-cmd {
   font-size: 10px;
   color: rgba(255,255,255,0.4);
@@ -508,6 +519,32 @@ export const STYLES_CSS = `
   color: var(--dsw-alias-label-tertiary, #888);
   text-transform: uppercase;
   letter-spacing: 0.3px;
+}
+/* "全局服务" checkbox row: checkbox + title + inline hint. */
+.sts-modal-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-size: 12px;
+  color: var(--dsw-alias-label-primary, #e6e6e6);
+}
+.sts-modal-checkbox {
+  width: 14px;
+  height: 14px;
+  margin: 0;
+  accent-color: var(--dsw-alias-brand-primary, #007acc);
+  cursor: pointer;
+}
+.sts-modal-check-title {
+  flex-shrink: 0;
+}
+.sts-modal-check-hint {
+  font-size: 10px;
+  color: rgba(255,255,255,0.4);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .sts-modal-input,
 .sts-modal-select {

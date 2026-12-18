@@ -28,6 +28,8 @@ export interface RunConfig {
   args?: string
   /** Per-config runtime tool overrides. */
   runtime?: RunRuntime
+  /** User-level config: visible from every workspace; cwd is absolute. */
+  global?: boolean
   createdAt: number
   updatedAt: number
   lastRunAt: number | null

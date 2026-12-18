@@ -169,6 +169,8 @@ export interface ConfigEditorModalProps {
     jvmArgs?: string
     args?: string
     runtime?: { java?: string; node?: string; python?: string; mvn?: string }
+    /** User-level config (visible from every workspace). */
+    global?: boolean
   } | null
   /** Session scope for fsTree calls. */
   scope: SessionScope
@@ -183,6 +185,7 @@ export interface ConfigEditorModalProps {
     jvmArgs: string
     args: string
     runtime: Record<string, string>
+    global: boolean
   }) => void
   /** Called when the user cancels. */
   onCancel: () => void
@@ -207,6 +210,9 @@ const TYPE_LABELS: Record<string, string> = {
 export function ConfigEditorModal({ config, scope, onSave, onCancel }: ConfigEditorModalProps): ReactNode {
   const [name, setName] = useState(config?.name ?? '')
   const [type, setType] = useState(config?.type ?? 'custom')
+  // User-level config: stored outside any workspace, so it survives a
+  // workspace switch. The host pins its cwd to an absolute path on save.
+  const [isGlobal, setIsGlobal] = useState(config?.global === true)
   const [command, setCommand] = useState(config?.command ?? '')
   const [cwd, setCwd] = useState(config?.cwd ?? '.')
   const [jvmArgs, setJvmArgs] = useState(config?.jvmArgs ?? '')
@@ -253,6 +259,7 @@ export function ConfigEditorModal({ config, scope, onSave, onCancel }: ConfigEdi
       jvmArgs: jvmArgs.trim(),
       args: args.trim(),
       runtime,
+      global: isGlobal,
     })
   }
 
@@ -330,6 +337,21 @@ export function ConfigEditorModal({ config, scope, onSave, onCancel }: ConfigEdi
           },
             ...Object.entries(TYPE_LABELS).map(([val, label]) =>
               createElement('option', { key: val, value: val }, label),
+            ),
+          ),
+        ),
+        // Scope: 全局服务（用户级，跨工作空间可见）
+        createElement('div', { className: 'sts-modal-field' },
+          createElement('label', { className: 'sts-modal-check' },
+            createElement('input', {
+              type: 'checkbox',
+              className: 'sts-modal-checkbox',
+              checked: isGlobal,
+              onChange: (e: { target: { checked: boolean } }) => setIsGlobal(e.target.checked),
+            }),
+            createElement('span', { className: 'sts-modal-check-title' }, '全局服务'),
+            createElement('span', { className: 'sts-modal-check-hint' },
+              isGlobal ? '所有工作空间可见；工作目录固定为绝对路径' : '仅当前工作空间可见',
             ),
           ),
         ),

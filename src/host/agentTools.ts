@@ -166,7 +166,9 @@ async function resolveConfigCwd(config: RunConfig, workspace: string): Promise<s
 
 /** Turn a RunConfig into a plain serializable object for tool output. */
 function plainConfig(c: RunConfig): Record<string, unknown> {
-  return { ...c }
+  // `global` is always emitted as a boolean: an explicit `undefined` would be
+  // rejected by the tool-output lossless-JSON check.
+  return { ...c, global: c.global === true }
 }
 
 /** Start a service from a config id (mirrors the /run route). */
@@ -265,7 +267,7 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
         const v = value as { configs?: RunConfig[] }
         const configs = v.configs ?? []
         if (configs.length === 0) return textBlock('尚未保存运行配置。可先用 starter_scan_projects 扫描项目并生成。')
-        const lines = configs.map((c) => `- [${c.id}] ${c.name}  (${c.type})  ${c.command || '(空)'}  cwd=${c.cwd}${c.lastRunAt !== null ? '  最近运行:' + new Date(c.lastRunAt).toLocaleString() : ''}`)
+        const lines = configs.map((c) => `- [${c.id}] ${c.name}${c.global === true ? ' [全局]' : ''}  (${c.type})  ${c.command || '(空)'}  cwd=${c.cwd}${c.lastRunAt !== null ? '  最近运行:' + new Date(c.lastRunAt).toLocaleString() : ''}`)
         return textBlock(`共 ${configs.length} 个运行配置：\n${lines.join('\n')}`)
       },
     },
@@ -300,7 +302,8 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
     name: `${TOOL_PREFIX}create_config`,
     description:
       '在工作空间新建一个运行配置（启动指令）。type 支持 npm/springboot/python/custom；command 为启动命令；' +
-      'cwd 相对工作空间（默认 .）或绝对路径；springboot 可带 jvmArgs（JVM 参数）与 args（程序参数）。' +
+      'cwd 相对工作空间（默认 .）或绝对路径；springboot 可带 jvmArgs（JVM 参数）与 args（程序参数）；' +
+      'global=true 表示用户级全局配置（所有工作空间可见，cwd 会被固定为绝对路径）。' +
       'Triggers: 生成启动指令/运行配置, 添加配置, 保存启动命令.',
     parameters: {
       type: 'object', additionalProperties: true, required: ['workspace', 'name'],
@@ -310,10 +313,11 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
         type: { type: 'string', enum: ['npm', 'springboot', 'python', 'custom'], default: 'custom' },
         command: { type: 'string', description: '启动命令，直接写命令名（如 npm run dev / mvn spring-boot:run / python main.py），不要写 node/npm/python/mvn 的绝对路径——运行环境已注入 PATH' },
         cwd: { type: 'string', description: '工作目录，相对工作空间或绝对路径，默认 .' },
-        env: { type: 'object', additionalProperties: { type: 'string' }, description: '环境变量键值' },
+        env: { type: 'object', additionalProperties: true, description: '环境变量键值' },
         jvmArgs: { type: 'string', description: 'JVM 参数（springboot），如 -Xmx512m -Dspring.profiles.active=dev' },
         args: { type: 'string', description: '程序参数（追加在命令后）' },
-        runtime: { type: 'object', additionalProperties: { type: 'string' }, description: 'Java/Node/Python/Maven 路径覆盖: {java,node,python,mvn}' },
+        runtime: { type: 'object', additionalProperties: true, description: 'Java/Node/Python/Maven 路径覆盖: {java,node,python,mvn}' },
+        global: { type: 'boolean', description: '是否全局配置：true 时存入用户级配置，所有工作空间可见；cwd 会固定为绝对路径。默认 false' },
       },
     },
     output: {
@@ -321,7 +325,7 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
       render: (_args, value) => {
         const v = value as { config?: RunConfig }
         if (v.config === undefined) return textBlock(JSON.stringify(value))
-        return textBlock(`已创建配置 [${v.config.id}] ${v.config.name}（${v.config.type}）\n命令: ${v.config.command || '(空)'}\ncwd: ${v.config.cwd}`)
+        return textBlock(`已创建配置 [${v.config.id}] ${v.config.name}${v.config.global === true ? '（全局）' : ''}（${v.config.type}）\n命令: ${v.config.command || '(空)'}\ncwd: ${v.config.cwd}`)
       },
     },
     async execute(args) {
@@ -337,6 +341,7 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
         jvmArgs: typeof args.jvmArgs === 'string' ? args.jvmArgs : '',
         args: typeof args.args === 'string' ? args.args : '',
         runtime: typeof args.runtime === 'object' && args.runtime !== null ? args.runtime as RunConfig['runtime'] : undefined,
+        global: typeof args.global === 'boolean' ? args.global : undefined,
       })
       return { config: plainConfig(config) }
     },
@@ -354,10 +359,11 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
         type: { type: 'string', enum: ['npm', 'springboot', 'python', 'custom'] },
         command: { type: 'string' },
         cwd: { type: 'string' },
-        env: { type: 'object', additionalProperties: { type: 'string' } },
+        env: { type: 'object', additionalProperties: true },
         jvmArgs: { type: 'string' },
         args: { type: 'string' },
-        runtime: { type: 'object', additionalProperties: { type: 'string' } },
+        runtime: { type: 'object', additionalProperties: true },
+        global: { type: 'boolean', description: '是否全局配置：true 存入用户级配置（所有工作空间可见），false 移回当前工作空间。不传保持原值' },
       },
     },
     output: {
@@ -365,7 +371,7 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
       render: (_args, value) => {
         const v = value as { config?: RunConfig }
         if (v.config === undefined) return textBlock(JSON.stringify(value))
-        return textBlock(`已更新配置 [${v.config.id}] ${v.config.name}（${v.config.type}）\n命令: ${v.config.command || '(空)'}\ncwd: ${v.config.cwd}`)
+        return textBlock(`已更新配置 [${v.config.id}] ${v.config.name}${v.config.global === true ? '（全局）' : ''}（${v.config.type}）\n命令: ${v.config.command || '(空)'}\ncwd: ${v.config.cwd}`)
       },
     },
     async execute(args) {
@@ -373,7 +379,7 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
       const configId = typeof args.configId === 'string' ? args.configId : ''
       if (configId === '') throw new Error('configId 是必填参数')
       const input: Record<string, unknown> = { id: configId }
-      for (const key of ['name', 'type', 'command', 'cwd', 'env', 'jvmArgs', 'args', 'runtime'] as const) {
+      for (const key of ['name', 'type', 'command', 'cwd', 'env', 'jvmArgs', 'args', 'runtime', 'global'] as const) {
         if (args[key] !== undefined) input[key] = args[key]
       }
       const config = await upsertConfig(workspace, input as Parameters<typeof upsertConfig>[1])
@@ -444,7 +450,7 @@ export function registerAgentTools(ctx: PluginContext, kernels: ProcessManager):
       properties: {
         workspace: { type: 'string', description: '保存该配置的工作空间绝对路径' },
         configId: { type: 'string', description: '运行配置 id（先 starter_list_configs 查看）' },
-        globalEnv: { type: 'object', additionalProperties: { type: 'string' }, description: '附加全局环境变量' },
+        globalEnv: { type: 'object', additionalProperties: true, description: '附加全局环境变量' },
       },
     },
     output: {
@@ -685,6 +691,7 @@ export function buildGuidanceText(): string {
       'starter_log_history 查看 workspace/logs 下持久化历史日志——每次启动都落盘、永久保留，启动失败/实例清理/dsh 重启都能查到)。' +
     '运行配置持久化在工作空间的 .dsh/run-configs.json，与侧边栏面板数据完全一致：agent 创建/编辑的配置面板立即可见，' +
     'agent 启动的服务实例面板同样可以停止/查看日志。' +
+    '标记为全局（global=true）的配置存入用户级 ~/.dsh/starter/run-configs.json，切换工作空间后依旧可见可用，其 cwd 固定为绝对路径。' +
     '重要：启动命令一律写短命令（npm run dev / npm start / python main.py / mvn spring-boot:run），' +
     '不要写 node/npm/python/mvn 的绝对路径——插件已把工具链目录注入 PATH，短命令即可解析。' +
     '主动调用规则：当用户要求「扫描工作空间项目 / 生成或编辑启动指令 / 启动/停止/重启服务 / 查看服务日志 / 列出运行配置或服务状态」时，' +

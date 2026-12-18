@@ -30,9 +30,11 @@ export interface PluginSessionStore {
  * 0.2.1 removed, so this face keeps the plugin mounting on both runtimes.
  */
 export interface PluginConnection {
+  /** DSH 0.2.3+ / 0.3.x admission: returns `{ rejection }` when refused. */
+  admit?(req: IncomingMessage): unknown
   /** Non-loopback authorities this deployment serves (may be absent). */
   trustedHosts?: readonly string[]
-  /** The gateway's own fence: 403/401 when refused, undefined when admitted. */
+  /** Legacy gateway fence (removed in DSH 0.2.3): 403/401 when refused, undefined when admitted. */
   requestRejection?(req: IncomingMessage): number | undefined
 }
 
@@ -40,12 +42,16 @@ export interface PluginConnection {
 export interface PluginWebRoute {
   kind: 'exact' | 'prefix'
   path: string
+  /** Host admission policy; DSH 0.2.3+ defaults to `required`. */
+  auth?: 'anonymous' | 'required' | 'deny' | ((request: never) => 'anonymous' | 'required' | 'deny')
   handler: (req: IncomingMessage, res: ServerResponse) => void | Promise<void>
 }
 
 /** One exact-path HTTP upgrade registration (mirror of WebUpgradeRoute). */
 export interface PluginWebUpgradeRoute {
   path: string
+  /** Host admission policy; DSH 0.2.3+ defaults to `required`. */
+  auth?: 'anonymous' | 'required' | 'deny' | ((request: never) => 'anonymous' | 'required' | 'deny')
   handler: (req: IncomingMessage, socket: Duplex, head: Buffer) => void | Promise<void>
 }
 
@@ -100,6 +106,8 @@ export interface PluginContext {
   /** cordis' non-throwing service lookup — returns undefined instead of
    *  throwing for a service this plugin does not inject. */
   get?(name: string): unknown
+  /** Child-fiber injection for nested services like `connection.authentication`. */
+  inject?(deps: readonly string[], callback: (ctx: PluginContext) => void): unknown
   /** Structural `tools` service (may be absent on very old hosts). */
   tools?: PluginToolRuntime
   /** Structural system-prompt service (may be absent on very old hosts). */

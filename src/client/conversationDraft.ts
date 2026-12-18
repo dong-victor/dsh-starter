@@ -8,7 +8,7 @@
  * @module dsh-better-sidebar-starter/client/conversationDraft
  */
 
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 
 /** Minimal structural face of the composer input handle we touch. */
 interface DraftInputLike {

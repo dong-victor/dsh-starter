@@ -131,6 +131,12 @@ export function ConfigTree(props: ConfigTreeProps): ReactNode {
                   ? RunningDotIcon({ size: 12 })
                   : typeIcon(config.type, 12),
                 createElement('div', { className: 'sts-config-name' }, config.name),
+                config.global === true
+                  ? createElement('div', {
+                      className: 'sts-global-badge',
+                      title: '全局服务：所有工作空间可见',
+                    }, '全局')
+                  : null,
                 createElement('div', { className: 'sts-config-cmd' }, config.command),
                 createElement('div', { className: 'sts-config-actions' },
                   isRunning

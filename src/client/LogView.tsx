@@ -6,7 +6,7 @@
  */
 
 import { createElement, useState, useEffect, useRef, useCallback, type ReactNode } from 'react'
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import type { LogEntry, RunInstance } from './types.ts'
 import type { WsMessage } from './types.ts'
 import { parseAnsi, segmentFgColor, segmentBgColor, type AnsiSegment } from './ansi.ts'

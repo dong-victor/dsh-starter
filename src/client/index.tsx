@@ -7,7 +7,7 @@
  */
 
 import { createElement, type ReactNode } from 'react'
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 // Triggers the ctx.betterSidebar type augmentation (erased at build).
 import type {} from 'dsh-better-sidebar'
 import { ServicesTab } from './ServicesTab.tsx'

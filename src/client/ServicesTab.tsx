@@ -181,6 +181,7 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
       jvmArgs: config.jvmArgs,
       args: config.args,
       runtime: config.runtime,
+      global: config.global,
     })
     setShowModal(true)
   }
@@ -213,6 +214,8 @@ export function ServicesTab(props: TabComponentProps): ReactNode {
       jvmArgs: config.jvmArgs,
       args: config.args,
       runtime: config.runtime,
+      // A copy of a global config stays global (same store, same visibility).
+      global: config.global,
     })
     setShowModal(true)
   }

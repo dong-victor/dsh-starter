@@ -8,7 +8,7 @@
  */
 
 import { createElement, useState, useRef, useCallback, type ReactNode } from 'react'
-import type { Context } from 'cordis'
+import type { Context } from '@deepseek-ai/cordis'
 import type { LogEntry } from './types.ts'
 import { renderAnsiLine, handleLogCodeClick, type LogLine } from './LogView.tsx'
 import { BackIcon, CloseIcon, FileIcon, TrashIcon, RefreshIcon } from './icons.tsx'

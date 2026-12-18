@@ -5,6 +5,9 @@ dsh-better-sidebar 的运行配置插件：模仿 IntelliJ IDEA 运行/调试配
 ## 功能
 
 - **运行配置管理**：创建、编辑、删除运行配置，持久化到工作区 `.dsh/run-configs.json`
+- **全局服务**：编辑弹窗勾选「全局服务」后，配置存入用户级
+  `~/.dsh/starter/run-configs.json`，切换工作空间后依旧显示、可直接启动
+  （详见下方「全局服务」）
 - **快捷启动**：一键启动命令，支持多实例并行运行
 - **实时日志**：WebSocket 实时推送 stdout/stderr，ANSI 彩色渲染
 - **IDEA 服务面板式布局**：左侧 1/3 配置树（按类型分组）+ 右侧 2/3 日志流
@@ -23,6 +26,31 @@ dsh-better-sidebar 的运行配置插件：模仿 IntelliJ IDEA 运行/调试配
 | springboot | `mvn spring-boot:run` | Spring Boot 后端项目 |
 | python | `python main.py` | Python 脚本 |
 | custom | (空) | 自定义命令 |
+
+## 全局服务
+
+编辑弹窗里的「全局服务」勾选框把配置从「工作区级」改为「用户级」：
+
+| | 工作区配置 | 全局配置 |
+|---|---|---|
+| 存储位置 | `<工作区>/.dsh/run-configs.json` | `~/.dsh/starter/run-configs.json` |
+| 切换工作空间后 | 不可见 | 依旧可见，配置树上带「全局」标记 |
+| 工作目录 `cwd` | 相对路径按当前工作空间解析 | **保存时固定为绝对路径** |
+| 启动时的工作区限制 | 运行目录必须在当前工作空间内 | 不受限制（可指向任意已存在目录） |
+
+几条明确的行为：
+
+- **勾选即迁移**：给已有配置勾上「全局服务」，它会从工作区文件移到用户级文件
+  （id 不变、运行历史保留）；取消勾选则移回**当前**工作空间。
+- **cwd 固化时机**：勾选后第一次保存时，相对 cwd 按「当时所在的工作空间」解析成
+  绝对路径后写入。之后在任何工作空间编辑它，保存的都是这个绝对路径。
+- **取消全局的注意事项**：cwd 仍是绝对路径。若它不在你当前的工作空间内，启动会被
+  工作区限制拒绝（`config cwd gate: path is outside the session working directory`），
+  在同一弹窗里重新选一次目录即可。
+- **日志位置不变**：日志始终落在**当前**工作空间的 `logs/` 下，而不是配置
+  `cwd` 所在目录。
+- **agent 工具同样支持**：`starter_create_config` / `starter_update_config` 接受
+  `global: true|false`；不传则保持原作用域，`starter_list_configs` 会标出 `[全局]`。
 
 ## 构建
 
