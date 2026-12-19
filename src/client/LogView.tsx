@@ -292,7 +292,7 @@ export function LogView({ instance, ctx, sessionId, cwd, openFile, onStop, onRes
   useEffect(() => {
     // Absolute ws:/wss: URL — the desktop shell's page origin is the custom
     // `dsh-app://` scheme, which `new WebSocket` refuses (see hostWebSocketUrl).
-    const url = hostWebSocketUrl(`/api/dsh-better-sidebar-starter/logs?instanceId=${encodeURIComponent(instance.id)}`)
+    const url = hostWebSocketUrl(`/api/dsh-starter/logs?instanceId=${encodeURIComponent(instance.id)}`)
     const ws = new WebSocket(url)
     wsRef.current = ws
 
