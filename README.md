@@ -39,7 +39,7 @@ DSH 独立运行配置插件：模仿 IntelliJ IDEA 运行/调试配置（Run/De
 
 ## 安装
 
-环境要求：DSH `>=0.3.0-rc.1 <0.4.0`。
+环境要求：DSH `>=0.3.0-rc.1`。
 
 ```bash
 dsh plugin --profile <name> add @dong-victor/dsh-starter
